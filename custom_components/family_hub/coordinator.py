@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import FamilyHubAuthError, FamilyHubClient, FamilyHubConnectionError, HubState
+from .api import FamilyHubAuthError, FamilyHubClient, FamilyHubError, HubState
 from .const import DOMAIN, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,5 +39,5 @@ class FamilyHubCoordinator(DataUpdateCoordinator[HubState]):
             return await self.client.state()
         except FamilyHubAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
-        except FamilyHubConnectionError as err:
+        except FamilyHubError as err:
             raise UpdateFailed(str(err)) from err

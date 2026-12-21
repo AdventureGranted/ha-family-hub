@@ -114,3 +114,35 @@ async def test_reauth_against_a_different_hub_aborts(hass, aioclient_mock):
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "wrong_hub"
     assert entry.data[CONF_KEY] == "fh_old_key"
+
+
+async def test_a_refusal_shows_not_a_hub_without_a_traceback(hass, aioclient_mock, caplog):
+    aioclient_mock.get(GET_URL, status=404, text="<html>", headers={"Content-Type": "text/html"})
+    result = await start(hass)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], USER_INPUT)
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "not_a_hub"}
+    assert "Traceback" not in caplog.text
+
+
+async def test_adding_the_same_hub_at_a_new_address_updates_the_entry(hass, aioclient_mock):
+    aioclient_mock.get("http://hub.example:3000/api/integration", json={"data": STATE})
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    result = await start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_URL: "hub.example:3000", CONF_KEY: KEY}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.data == {CONF_URL: "http://hub.example:3000", CONF_KEY: KEY}
+    await hass.async_block_till_done()
+
+
+def test_key_fields_are_password_fields():
+    from homeassistant.helpers.selector import TextSelector
+
+    from custom_components.family_hub.config_flow import KEY_SELECTOR
+
+    assert isinstance(KEY_SELECTOR, TextSelector)
+    assert KEY_SELECTOR.config["type"] == "password"

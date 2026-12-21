@@ -5,6 +5,9 @@ You get one to-do list per person in the hub, so an automation or the to-do
 card can tick that person's chores and routines. Examples here use a made-up
 household, The Parkers (Alex and Sam).
 
+The hub this connects to is a self-hosted app that isn't published, so this
+integration is mainly for people who run one.
+
 Needs Home Assistant 2026.10.0 or newer.
 
 ## What it does
@@ -46,6 +49,12 @@ Tick Alex's "Brush teeth" when the toothbrush finishes a session:
 triggers:
   - trigger: state
     entity_id: sensor.alexs_toothbrush_session_count
+    not_from:
+      - unavailable
+      - unknown
+    not_to:
+      - unavailable
+      - unknown
 actions:
   - action: todo.update_item
     target:
@@ -54,6 +63,9 @@ actions:
       item: "Brush teeth"
       status: completed
 ```
+
+The `not_from` and `not_to` lines matter: a toothbrush coming back into range
+changes state from `unavailable`, and that must not tick the chore.
 
 Notes:
 

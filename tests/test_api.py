@@ -1,5 +1,6 @@
 """Tests for the hub client."""
 
+import copy
 from datetime import date
 
 import pytest
@@ -147,3 +148,24 @@ def test_normalize_url():
     assert normalize_url("hub.local:3000/") == "http://hub.local:3000"
     assert normalize_url("https://x/") == "https://x"
     assert normalize_url("  http://hub.local:3000 ") == "http://hub.local:3000"
+
+
+async def test_state_without_unused_fields_still_parses(hass, aioclient_mock):
+    body = copy.deepcopy(STATE)
+    for lst in body["lists"]:
+        for item in lst["items"]:
+            del item["overdue"]
+    del body["revision"]
+    del body["day"]
+    aioclient_mock.get(GET_URL, json={"data": body})
+    state = await make_client(hass).state()
+    assert state.lists[0].items[0].overdue is False
+    assert state.revision == 0
+
+
+async def test_state_missing_a_required_field_is_rejected(hass, aioclient_mock):
+    body = copy.deepcopy(STATE)
+    del body["lists"][0]["items"][0]["done"]
+    aioclient_mock.get(GET_URL, json={"data": body})
+    with pytest.raises(FamilyHubConnectionError):
+        await make_client(hass).state()

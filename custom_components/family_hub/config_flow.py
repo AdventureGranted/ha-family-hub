@@ -9,17 +9,21 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 
 from .api import (
     FamilyHubAuthError,
     FamilyHubClient,
     FamilyHubConnectionError,
+    FamilyHubRefusedError,
     HubState,
     normalize_url,
 )
 from .const import CONF_KEY, CONF_URL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
+
+KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 class FamilyHubConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -36,6 +40,8 @@ class FamilyHubConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, {"base": "invalid_auth"}
         except FamilyHubConnectionError:
             return None, {"base": "cannot_connect"}
+        except FamilyHubRefusedError:
+            return None, {"base": "not_a_hub"}
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Unexpected error talking to the hub")
             return None, {"base": "unknown"}
@@ -48,7 +54,9 @@ class FamilyHubConfigFlow(ConfigFlow, domain=DOMAIN):
             state, errors = await self._check(url, user_input[CONF_KEY])
             if state is not None:
                 await self.async_set_unique_id(state.household_id)
-                self._abort_if_unique_id_configured()
+                self._abort_if_unique_id_configured(
+                    updates={CONF_URL: url, CONF_KEY: user_input[CONF_KEY]}
+                )
                 return self.async_create_entry(
                     title=state.household,
                     data={CONF_URL: url, CONF_KEY: user_input[CONF_KEY]},
@@ -58,7 +66,7 @@ class FamilyHubConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_URL, default=(user_input or {}).get(CONF_URL, "")): str,
-                    vol.Required(CONF_KEY): str,
+                    vol.Required(CONF_KEY): KEY_SELECTOR,
                 }
             ),
             errors=errors,
@@ -84,6 +92,6 @@ class FamilyHubConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_KEY): str}),
+            data_schema=vol.Schema({vol.Required(CONF_KEY): KEY_SELECTOR}),
             errors=errors,
         )

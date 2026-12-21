@@ -235,3 +235,17 @@ async def test_person_removed_while_home_assistant_was_off_is_removed(hass, entr
 
     assert registry.async_get("todo.jo") is None
     assert hass.states.get("todo.alex").state == "1"
+
+
+async def test_rejected_key_on_tick_says_so_and_starts_reauth(hass, aioclient_mock, setup_hub):
+    entry = await setup_hub()
+    aioclient_mock.put(item_url("trash"), status=401)
+
+    with pytest.raises(HomeAssistantError) as err:
+        await update_item(hass, "todo.alex", "Take out the trash", "completed")
+    await hass.async_block_till_done()
+
+    assert str(err.value) == "The hub didn't accept the key."
+    flows = hass.config_entries.flow.async_progress()
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+    assert flows[0]["context"]["entry_id"] == entry.entry_id

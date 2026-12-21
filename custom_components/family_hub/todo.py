@@ -150,6 +150,9 @@ class FamilyHubTodoList(CoordinatorEntity[FamilyHubCoordinator], TodoListEntity)
             state = await self.coordinator.client.set_done(self._person_id, found.id, done)
         except FamilyHubRefusedError as err:
             raise HomeAssistantError(str(err)) from err
-        except (FamilyHubConnectionError, FamilyHubAuthError) as err:
+        except FamilyHubAuthError as err:
+            self.coordinator.config_entry.async_start_reauth(self.hass)
+            raise HomeAssistantError("The hub didn't accept the key.") from err
+        except FamilyHubConnectionError as err:
             raise HomeAssistantError("Couldn't reach the hub.") from err
         self.coordinator.async_set_updated_data(state)

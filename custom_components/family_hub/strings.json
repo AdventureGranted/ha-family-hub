@@ -11,6 +11,8 @@
         }
       },
       "reauth_confirm": {
+        "title": "Enter a new key",
+        "description": "The hub didn't accept the key. In the hub, open Settings, then Smart home, and make a new key under \"Let Home Assistant tick chores\".",
         "data": {
           "key": "Key"
         }
@@ -19,6 +21,7 @@
     "error": {
       "invalid_auth": "The hub didn't accept that key. Make a new one in the hub under Settings, Smart home.",
       "cannot_connect": "Couldn't reach the hub at that address. Check the address, and that Home Assistant can reach it.",
+      "not_a_hub": "That address answered, but not as a Family Hub. Check the address the hub shows when you make a key.",
       "unknown": "Something went wrong. Check Home Assistant's log."
     },
     "abort": {

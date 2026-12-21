@@ -78,10 +78,10 @@ def _parse_state(body: Any) -> HubState:
                         id=str(item["id"]),
                         title=str(item["title"]),
                         done=bool(item["done"]),
-                        part=item["part"],
+                        part=item.get("part"),
                         parts=tuple(item["parts"]),
-                        due_day=date.fromisoformat(item["dueDay"]) if item["dueDay"] else None,
-                        overdue=bool(item["overdue"]),
+                        due_day=date.fromisoformat(item["dueDay"]) if item.get("dueDay") else None,
+                        overdue=bool(item.get("overdue", False)),
                     )
                     for item in lst["items"]
                 ),
@@ -91,8 +91,8 @@ def _parse_state(body: Any) -> HubState:
         return HubState(
             household_id=str(data["householdId"]),
             household=str(data["household"]),
-            revision=int(data["revision"]),
-            day=str(data["day"]),
+            revision=int(data.get("revision", 0)),
+            day=str(data.get("day", "")),
             part=str(data["part"]),
             lists=lists,
         )
