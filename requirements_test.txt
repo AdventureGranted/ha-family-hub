@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.375
+# Home Assistant 2026.10.4 pins this; the test package leaves it unpinned
+habluetooth==7.1.2
+ruff
