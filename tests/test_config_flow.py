@@ -92,6 +92,7 @@ async def test_reauth_updates_the_key(hass, aioclient_mock):
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert entry.data == {CONF_URL: URL, CONF_KEY: KEY}
+    await hass.async_block_till_done()
 
 
 async def test_reauth_with_bad_key_stays_on_form(hass, aioclient_mock):
