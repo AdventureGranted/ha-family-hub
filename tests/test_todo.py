@@ -68,15 +68,54 @@ async def test_lists_appear(hass, setup_hub):
     assert hass.states.get("todo.family").state == "1"
 
 
-async def test_lists_belong_to_one_device_named_after_the_household(hass, setup_hub):
+async def test_each_list_is_named_after_its_person(hass, setup_hub):
+    await setup_hub()
+    assert hass.states.get("todo.alex").attributes["friendly_name"] == "Alex"
+    assert hass.states.get("todo.sam").attributes["friendly_name"] == "Sam"
+    assert hass.states.get("todo.family").attributes["friendly_name"] == "Family"
+    assert er.async_get(hass).async_get("todo.alex").unique_id == "house-1_alex"
+
+
+async def test_lists_have_no_device(hass, setup_hub):
     entry = await setup_hub()
-    entity = er.async_get(hass).async_get("todo.alex")
-    assert entity.unique_id == "house-1_alex"
-    device = dr.async_get(hass).async_get(entity.device_id)
-    assert device.name == "The Parkers"
-    assert device.manufacturer == "Family Hub"
-    assert device.entry_type is dr.DeviceEntryType.SERVICE
-    assert device.identifiers == {(DOMAIN, entry.entry_id)}
+    registry = er.async_get(hass)
+    for entity_id in ("todo.alex", "todo.sam", "todo.family"):
+        assert registry.async_get(entity_id).device_id is None
+    assert dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id) == []
+
+
+async def test_old_household_device_is_removed_but_lists_stay(hass, entry, setup_hub):
+    """Version 0.1.0 put every list on a device named after the household."""
+    device_registry = dr.async_get(hass)
+    registry = er.async_get(hass)
+    device = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="The Parkers",
+        manufacturer="Family Hub",
+        entry_type=dr.DeviceEntryType.SERVICE,
+    )
+    for person in ("alex", "sam", "family"):
+        registry.async_get_or_create(
+            "todo",
+            DOMAIN,
+            f"house-1_{person}",
+            config_entry=entry,
+            device_id=device.id,
+            suggested_object_id=person,
+        )
+    registry.async_update_entity("todo.alex", name="Alex's chores")
+
+    await setup_hub()
+
+    assert device_registry.async_get(device.id) is None
+    assert dr.async_entries_for_config_entry(device_registry, entry.entry_id) == []
+    for entity_id in ("todo.alex", "todo.sam", "todo.family"):
+        reg_entry = registry.async_get(entity_id)
+        assert reg_entry is not None
+        assert reg_entry.device_id is None
+    assert registry.async_get("todo.alex").name == "Alex's chores"
+    assert hass.states.get("todo.sam").attributes["friendly_name"] == "Sam"
 
 
 async def test_get_items(hass, setup_hub):

@@ -14,7 +14,6 @@ from homeassistant.components.todo import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
@@ -108,16 +107,10 @@ class FamilyHubTodoList(CoordinatorEntity[FamilyHubCoordinator], TodoListEntity)
         super().__init__(coordinator)
         self._person_id = hub_list.person_id
         self._attr_name = hub_list.name
-        # Suggest todo.<name>. Home Assistant would otherwise put the device
-        # (household) name in front, giving todo.the_parkers_alex.
+        # The lists have no device, so the friendly name is the person's name
+        # alone. Suggest todo.<name> to match.
         self.entity_id = f"{TODO_DOMAIN}.{slugify(hub_list.name) or slugify(hub_list.person_id)}"
         self._attr_unique_id = _unique_id(coordinator.data.household_id, hub_list.person_id)
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.config_entry.entry_id)},
-            name=coordinator.data.household,
-            manufacturer="Family Hub",
-            entry_type=DeviceEntryType.SERVICE,
-        )
 
     @property
     def _hub_list(self) -> HubList | None:
