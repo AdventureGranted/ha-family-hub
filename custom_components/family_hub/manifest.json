@@ -1,12 +1,14 @@
 {
   "domain": "family_hub",
   "name": "Family Hub",
-  "codeowners": ["@Tylerbb812"],
+  "codeowners": [
+    "@Tylerbb812"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/AdventureGranted/ha-family-hub",
-  "issue_tracker": "https://github.com/AdventureGranted/ha-family-hub/issues",
   "integration_type": "service",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/AdventureGranted/ha-family-hub/issues",
   "requirements": [],
   "version": "0.1.0"
 }
