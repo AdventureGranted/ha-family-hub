@@ -128,7 +128,13 @@ class FamilyHubClient:
                     headers={"Authorization": f"Bearer {self._key}"},
                 ) as response:
                     status = response.status
-                    payload = await response.json(content_type=None)
+                    payload: Any = None
+                    if status in (200, 400, 404, 409, 429):
+                        try:
+                            payload = await response.json(content_type=None)
+                        except ValueError:
+                            if status == 200:
+                                raise
         except (aiohttp.ClientError, TimeoutError, ValueError):
             raise FamilyHubConnectionError("The hub could not be reached.") from None
 
@@ -137,17 +143,18 @@ class FamilyHubClient:
         if status in (400, 404, 409):
             raise FamilyHubRefusedError(_message(payload))
         if status == 429:
-            raise FamilyHubRefusedError("The hub is busy. Try again in a moment.")
+            busy = "The hub is busy. Try again in a moment."
+            raise FamilyHubRefusedError(_message(payload, busy))
         if status != 200:
             raise FamilyHubConnectionError(f"The hub answered with an error ({status}).")
         return _parse_state(payload)
 
 
-def _message(payload: Any) -> str:
+def _message(payload: Any, fallback: str = "The hub refused that.") -> str:
     try:
         message = payload["error"]["message"]
         if isinstance(message, str) and message:
             return message
     except (KeyError, TypeError):
         pass
-    return "The hub refused that."
+    return fallback

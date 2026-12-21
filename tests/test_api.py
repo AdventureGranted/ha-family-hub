@@ -61,6 +61,35 @@ async def test_401_is_auth_error(hass, aioclient_mock):
         await make_client(hass).state()
 
 
+async def test_html_401_is_auth_error(hass, aioclient_mock):
+    aioclient_mock.get(GET_URL, status=401, text="<html>", headers={"Content-Type": "text/html"})
+    with pytest.raises(FamilyHubAuthError):
+        await make_client(hass).state()
+
+
+async def test_html_500_is_connection_error(hass, aioclient_mock):
+    aioclient_mock.get(GET_URL, status=500, text="<html>", headers={"Content-Type": "text/html"})
+    with pytest.raises(FamilyHubConnectionError):
+        await make_client(hass).state()
+
+
+async def test_429_passes_on_the_hubs_words(hass, aioclient_mock):
+    words = "Too many requests. Wait a minute."
+    aioclient_mock.get(
+        GET_URL, status=429, json={"error": {"code": "RATE_LIMITED", "message": words}}
+    )
+    with pytest.raises(FamilyHubRefusedError) as err:
+        await make_client(hass).state()
+    assert str(err.value) == words
+
+
+async def test_429_without_words_has_a_fallback(hass, aioclient_mock):
+    aioclient_mock.get(GET_URL, status=429, text="<html>", headers={"Content-Type": "text/html"})
+    with pytest.raises(FamilyHubRefusedError) as err:
+        await make_client(hass).state()
+    assert str(err.value) == "The hub is busy. Try again in a moment."
+
+
 async def test_timeout_is_connection_error(hass, aioclient_mock):
     aioclient_mock.get(GET_URL, exc=TimeoutError())
     with pytest.raises(FamilyHubConnectionError):
