@@ -1,0 +1,30 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "url": "Hub address",
+          "key": "Key"
+        },
+        "data_description": {
+          "url": "Where Home Assistant reaches the hub, like http://hub.local:3000"
+        }
+      },
+      "reauth_confirm": {
+        "data": {
+          "key": "Key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The hub didn't accept that key. Make a new one in the hub under Settings, Smart home.",
+      "cannot_connect": "Couldn't reach the hub at that address. Check the address, and that Home Assistant can reach it.",
+      "unknown": "Something went wrong. Check Home Assistant's log."
+    },
+    "abort": {
+      "already_configured": "This hub is already added.",
+      "reauth_successful": "The new key works.",
+      "wrong_hub": "That key is for a different hub."
+    }
+  }
+}

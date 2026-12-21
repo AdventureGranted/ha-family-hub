@@ -135,7 +135,7 @@ class FamilyHubClient:
                         except ValueError:
                             if status == 200:
                                 raise
-        except (aiohttp.ClientError, TimeoutError, ValueError):
+        except aiohttp.ClientError, TimeoutError, ValueError:
             raise FamilyHubConnectionError("The hub could not be reached.") from None
 
         if status in (401, 403):
@@ -155,6 +155,6 @@ def _message(payload: Any, fallback: str = "The hub refused that.") -> str:
         message = payload["error"]["message"]
         if isinstance(message, str) and message:
             return message
-    except (KeyError, TypeError):
+    except KeyError, TypeError:
         pass
     return fallback

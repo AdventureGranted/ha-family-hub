@@ -19,8 +19,7 @@ from .fixtures import KEY, STATE, URL
 GET_URL = f"{URL}/api/integration"
 PUT_URL = f"{URL}/api/integration/items/brush"
 REFUSAL = (
-    "That chore can't be ticked now. "
-    "It isn't due yet, or this time of day isn't one of its times."
+    "That chore can't be ticked now. It isn't due yet, or this time of day isn't one of its times."
 )
 
 
