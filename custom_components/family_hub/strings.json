@@ -7,7 +7,7 @@
           "key": "Key"
         },
         "data_description": {
-          "url": "Where Home Assistant reaches the hub, like http://hub.local:3000"
+          "url": "Where Home Assistant reaches the hub: the address the hub shows when you make a key"
         }
       },
       "reauth_confirm": {
